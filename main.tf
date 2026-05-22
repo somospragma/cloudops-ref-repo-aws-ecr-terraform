@@ -75,8 +75,12 @@ resource "aws_ecr_repository_policy" "this" {
         },
         length(each.value.repository_policy.conditions) > 0 ? {
           Condition = {
-            for cond in each.value.repository_policy.conditions :
-            cond.test => { (cond.variable) = cond.values }
+            for test_key in distinct([for cond in each.value.repository_policy.conditions : cond.test]) :
+            test_key => merge([
+              for cond in each.value.repository_policy.conditions :
+              { (cond.variable) = cond.values }
+              if cond.test == test_key
+            ]...)
           }
         } : {}
       )
