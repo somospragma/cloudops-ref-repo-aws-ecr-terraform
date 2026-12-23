@@ -14,6 +14,14 @@ resource "aws_ecr_repository" "this" {
   name                 = local.ecr_repository_names[each.key]
   force_delete         = each.value.force_delete
   image_tag_mutability = each.value.image_tag_mutability
+  # Etiquetas que se pueden sobrescribir aunque el repositorio sea inmutable (por ejemplo latest).
+  dynamic "image_tag_mutability_exclusion_filter" {
+    for_each = each.value.image_tag_mutability_exclusion_filters
+    content {
+      filter      = image_tag_mutability_exclusion_filter.value.filter
+      filter_type = image_tag_mutability_exclusion_filter.value.filter_type
+    }
+  }
 
   # PC-IAC-014: Bloques dinámicos para configuración de cifrado
   # PC-IAC-020: Cifrado en reposo (Hardenizado de Seguridad)

@@ -14,6 +14,21 @@ Este módulo de referencia facilita la creación y gestión de repositorios de A
 - ✅ Soporte para múltiples repositorios mediante `map(object)`
 - ✅ Políticas de acceso a repositorios (cross-account y fine-grained)
 
+### Repositorio inmutable con `latest` como excepción
+
+```hcl
+ecr_config = {
+  mi-servicio = {
+    image_tag_mutability = "IMMUTABLE_WITH_EXCLUSION"
+    image_tag_mutability_exclusion_filters = [
+      { filter = "latest" } # filter_type = "WILDCARD" por defecto; admite comodines (ej. "dev-*")
+    ]
+  }
+}
+```
+
+Las etiquetas de versión (`4213`) no se pueden sobrescribir y `latest` sí. Los filtros (de 1 a 5) solo se admiten con `IMMUTABLE_WITH_EXCLUSION` o `MUTABLE_WITH_EXCLUSION`. Requiere proveedor AWS `>= 6.8.0`.
+
 ## Estructura del Módulo
 
 ```
