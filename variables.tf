@@ -40,6 +40,12 @@ variable "ecr_config" {
   type = map(object({
     force_delete             = optional(bool, false)
     image_tag_mutability     = optional(string, "MUTABLE")
+    # Solo con IMMUTABLE_WITH_EXCLUSION o MUTABLE_WITH_EXCLUSION: etiquetas que escapan de la regla general.
+    # filter admite comodines (por ejemplo "latest" o "dev-*"). Requiere proveedor AWS >= 6.8.0.
+    image_tag_mutability_exclusion_filters = optional(list(object({
+      filter      = string
+      filter_type = optional(string, "WILDCARD")
+    })), [])
     encryption_configuration = optional(list(object({
       encryption_type = string
       kms_key         = optional(string, "")
@@ -82,7 +88,8 @@ variable "ecr_config" {
     Map of ECR repository configurations. Key is the repository identifier.
     
     - force_delete: (optional, bool) If true, will delete the repository even if it contains images. Defaults to false.
-    - image_tag_mutability: (optional, string) The tag mutability setting for the repository. Must be one of: MUTABLE or IMMUTABLE. Defaults to MUTABLE.
+    - image_tag_mutability: (optional, string) The tag mutability setting for the repository. Must be one of: MUTABLE, IMMUTABLE, IMMUTABLE_WITH_EXCLUSION or MUTABLE_WITH_EXCLUSION. Defaults to MUTABLE.
+    - image_tag_mutability_exclusion_filters: (optional, list(object)) Tags excluded from the repository setting (up to 5). Only valid with the *_WITH_EXCLUSION modes. Each item: filter (string, wildcard allowed) and filter_type (WILDCARD).
     - encryption_configuration: (optional, list(object)) Encryption configuration for the repository
       - encryption_type: (string) The encryption type to use for the repository. Valid values are AES256 or KMS.
       - kms_key: (optional, string) The ARN of the KMS key to use when encryption_type is KMS.
@@ -111,6 +118,20 @@ variable "ecr_config" {
   EOF
   
   validation {
+    condition = alltrue([
+      for key, config in var.ecr_config :
+      length(config.image_tag_mutability_exclusion_filters) == 0 || endswith(config.image_tag_mutability, "_WITH_EXCLUSION")
+    ])
+    error_message = "image_tag_mutability_exclusion_filters solo se admite con IMMUTABLE_WITH_EXCLUSION o MUTABLE_WITH_EXCLUSION"
+  }
+  validation {
+    condition = alltrue([
+      for key, config in var.ecr_config :
+      !endswith(config.image_tag_mutability, "_WITH_EXCLUSION") || (length(config.image_tag_mutability_exclusion_filters) >= 1 && length(config.image_tag_mutability_exclusion_filters) <= 5)
+    ])
+    error_message = "Con IMMUTABLE_WITH_EXCLUSION o MUTABLE_WITH_EXCLUSION se necesitan entre 1 y 5 filtros en image_tag_mutability_exclusion_filters"
+  }
+  validation {
     condition     = length(var.ecr_config) > 0
     error_message = "At least one ECR repository configuration must be provided"
   }
@@ -118,8 +139,8 @@ variable "ecr_config" {
   validation {
     condition = alltrue([
       for key, config in var.ecr_config :
-      contains(["MUTABLE", "IMMUTABLE"], config.image_tag_mutability)
+      contains(["MUTABLE", "IMMUTABLE", "IMMUTABLE_WITH_EXCLUSION", "MUTABLE_WITH_EXCLUSION"], config.image_tag_mutability)
     ])
-    error_message = "image_tag_mutability must be either MUTABLE or IMMUTABLE"
+    error_message = "image_tag_mutability must be MUTABLE, IMMUTABLE, IMMUTABLE_WITH_EXCLUSION or MUTABLE_WITH_EXCLUSION"
   }
 }

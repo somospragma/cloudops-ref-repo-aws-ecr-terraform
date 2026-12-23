@@ -5,6 +5,12 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-22
+### Añadido
+- `image_tag_mutability` admite `IMMUTABLE_WITH_EXCLUSION` y `MUTABLE_WITH_EXCLUSION`, con el nuevo campo `image_tag_mutability_exclusion_filters` (de 1 a 5 filtros, con comodines): permite que el repositorio sea inmutable salvo una etiqueta como `latest`.
+- Validaciones de los modos y de los filtros. Pruebas en `tests/tag-mutability.tftest.hcl`.
+### Cambiado
+- Proveedor AWS mínimo `>= 6.8.0` (versión en la que aparece el bloque `image_tag_mutability_exclusion_filter`). Sin usar el campo nuevo el comportamiento no cambia.
 ## [1.0.0] - 2025-01-26
 
 ### Añadido
